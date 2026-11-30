@@ -25,3 +25,8 @@ Sibling pages for CPU temperature, data usage and estimated electricity, in the 
 - https://mad08011999-cloud.github.io/pihole-dashboard/power/
 
 The Pi records a sample every minute; this publisher includes `analytics/stats.json` in the same 10-minute push.
+
+# Storage dashboard
+
+Sibling page with used vs available space on the mergerfs pool and its two drives:
+https://mad08011999-cloud.github.io/pihole-dashboard/storage/

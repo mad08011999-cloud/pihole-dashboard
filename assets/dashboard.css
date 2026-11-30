@@ -9,6 +9,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 .logo.usage{background:linear-gradient(135deg,#0e7490,#3b82f6);box-shadow:0 8px 30px #3b82f640}
 .logo.power{background:linear-gradient(135deg,#b45309,#f59e0b);box-shadow:0 8px 30px #f59e0b40}
 .logo.analytics{background:linear-gradient(135deg,#6d28d9,#06b6d4);box-shadow:0 8px 30px #06b6d440}
+.logo.storage{background:linear-gradient(135deg,#0f766e,#14b8a6);box-shadow:0 8px 30px #14b8a640}
 h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.02em}.sub{color:var(--muted);font-size:13px;margin-top:2px}
 .status{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted)}
@@ -17,7 +18,7 @@ h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.02em}.sub{color:var(
 .anav a{padding:7px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted);text-decoration:none;font-weight:600}
 .anav a:hover{color:var(--text)}
 .anav a.on{color:var(--text);border-color:#3b82f6;background:#152036;box-shadow:0 0 0 3px #3b82f622}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:14px}
 .card{position:relative;overflow:hidden;border-radius:14px;padding:18px 18px 16px;color:#fff;min-height:118px}
 .card .k{font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.85;font-weight:600}
 .card .v{font-size:32px;font-weight:800;margin-top:8px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
