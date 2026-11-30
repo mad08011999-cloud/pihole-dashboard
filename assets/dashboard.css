@@ -10,6 +10,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;fl
 .logo.power{background:linear-gradient(135deg,#b45309,#f59e0b);box-shadow:0 8px 30px #f59e0b40}
 .logo.analytics{background:linear-gradient(135deg,#6d28d9,#06b6d4);box-shadow:0 8px 30px #06b6d440}
 .logo.storage{background:linear-gradient(135deg,#0f766e,#14b8a6);box-shadow:0 8px 30px #14b8a640}
+.logo.access{background:linear-gradient(135deg,#1e3a8a,#6366f1);box-shadow:0 8px 30px #6366f140}
 h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.02em}.sub{color:var(--muted);font-size:13px;margin-top:2px}
 .status{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted)}

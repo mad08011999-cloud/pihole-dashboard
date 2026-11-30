@@ -26,6 +26,7 @@
   <a href="../bandwidth/">Bandwidth</a>
   <a href="../power/">Electricity</a>
   <a href="../storage/">Storage</a>
+  <a href="../access/">Access</a>
   <a href="../">Pi-hole</a>
 </nav>
 <div id="err" class="err"></div>
@@ -36,6 +37,7 @@
   <div class="card c5"><a class="stretch" href="../power/" aria-label="Open electricity dashboard"></a><div class="k">Power now</div><div class="v" id="watts">—</div><div class="s" id="wattss">estimated draw</div><div class="ic">⚡</div></div>
   <div class="card c4"><a class="stretch" href="../power/" aria-label="Open electricity dashboard"></a><div class="k">Energy today</div><div class="v" id="kwh">—</div><div class="s" id="kwhs">estimated kWh</div><div class="ic">🔌</div></div>
   <div class="card c6" id="storcard"><a class="stretch" href="../storage/" aria-label="Open storage dashboard"></a><div class="k">Storage used</div><div class="v" id="stor">—</div><div class="s" id="stors">used vs available on the pool</div><div class="ic">💾</div></div>
+  <div class="card c1" id="accesscard"><a class="stretch" href="../access/" aria-label="Open access dashboard"></a><div class="k">Access</div><div class="v" id="accn">—</div><div class="s" id="accs">devices and masked IPs</div><div class="ic">🛡️</div></div>
 </section>
 <section class="grid eq">
   <div class="panel">
@@ -49,7 +51,7 @@
   </div>
   <div class="panel">
     <h2>About these numbers</h2>
-    <p class="note">Temperature is measured on the Pi. Data usage is counted from the network interfaces. Bandwidth is live throughput plus a buffering-risk score for Jellyfin streams. Storage is the mergerfs pool at /mnt/storage (used vs available). Electricity is an <strong style="color:var(--text);font-weight:600">estimate</strong> — the Pi 4 has no power meter. Open each dashboard for charts, history and the full assumptions. Stats are sampled every minute and published here every 10 minutes.</p>
+    <p class="note">Temperature is measured on the Pi. Data usage is counted from the network interfaces. Bandwidth is live throughput plus a buffering-risk score for Jellyfin streams. Storage is the mergerfs pool at /mnt/storage (used vs available). Electricity is an <strong style="color:var(--text);font-weight:600">estimate</strong> — the Pi 4 has no power meter. The Access page shows who is signed in and which (masked) addresses have tried to reach the cloud. Open each dashboard for charts, history and the full assumptions. Stats are sampled every minute and published here every 10 minutes.</p>
   </div>
 </section>
 <footer>
@@ -93,6 +95,17 @@ async function render(){
     stor.textContent=used==null?'—':fmtB(used);
     stors.textContent=(free==null?'used vs available':fmtB(free)+' available')+(pct==null?'':' · '+pct+'% used');
     if(pct!=null) storcard.className='card '+(pct>=90?'c2':pct>=70?'c3':'c6');
+    try{
+      const ar=await fetch('../access/access.json?t='+Date.now(),{cache:'no-store'});
+      if(ar.ok){
+        const a=await ar.json();
+        const n=(a.counts&&a.counts.unique_ips_24h);
+        accn.textContent=n==null?'—':String(n);
+        const fail=a.counts&&a.counts.logins_24h?Object.values(a.counts.logins_24h).reduce((s,r)=>s+(r.fail||0),0):0;
+        accs.textContent=(fail? (fail+' failed login'+(fail===1?'':'s')+' · '):'')+'unique IPs in 24h';
+        if(fail>=3) accesscard.className='card c2';
+      }
+    }catch(e){ /* access.json may not be published yet */ }
   }catch(e){bindErr(e);}
 }
 render();setInterval(render,60000);

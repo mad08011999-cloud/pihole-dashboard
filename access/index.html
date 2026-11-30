@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raspberry Pi · Access</title>
+<meta name="description" content="Who is using the home Raspberry Pi cloud right now: sessions, devices and masked public IPs.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/dashboard.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo access">🛡️</div><div><h1>Access</h1><div class="sub">Devices and addresses trying to reach the cloud right now · IPs are masked</div></div></div>
+  <div class="status">
+    <span class="pill"><span id="udot" class="dot"></span><span id="utxt">—</span></span>
+  </div>
+</header>
+<nav class="anav" aria-label="Analytics">
+  <a href="../analytics/">Analytics</a>
+  <a href="../temp/">Temperature</a>
+  <a href="../usage/">Data usage</a>
+  <a href="../bandwidth/">Bandwidth</a>
+  <a href="../power/">Electricity</a>
+  <a href="../storage/">Storage</a>
+  <a href="./" class="on">Access</a>
+  <a href="../">Pi-hole</a>
+</nav>
+<div id="err" class="err"></div>
+<section class="cards">
+  <div class="card c6"><div class="k">Jellyfin sessions</div><div class="v" id="jfs">—</div><div class="s" id="jfss">active players and apps</div><div class="ic">📺</div></div>
+  <div class="card c1"><div class="k">Unique IPs · 1 hour</div><div class="v" id="iph">—</div><div class="s" id="iphs">addresses seen recently</div><div class="ic">🔢</div></div>
+  <div class="card c5"><div class="k">Unique IPs · 24 hours</div><div class="v" id="ipd">—</div><div class="s" id="ipds">including home and public</div><div class="ic">🌐</div></div>
+  <div class="card c4" id="okcard"><div class="k">Successful logins · 24h</div><div class="v" id="okn">—</div><div class="s" id="oks">across cloud services</div><div class="ic">✅</div></div>
+  <div class="card c2" id="failcard"><div class="k">Failed logins · 24h</div><div class="v" id="failn">—</div><div class="s" id="fails">wrong password or token</div><div class="ic">🚫</div></div>
+</section>
+<section class="grid eq">
+  <div class="panel">
+    <h2>Current sessions &amp; devices</h2>
+    <div id="current" class="note">Loading…</div>
+  </div>
+  <div class="panel">
+    <h2>Logins by service <span>last 24 hours</span></h2>
+    <table>
+      <thead><tr><th>Service</th><th class="n">Succeeded</th><th class="n">Failed</th></tr></thead>
+      <tbody id="svcbody"><tr><td colspan="3" class="note">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+<section class="grid" style="grid-template-columns:2fr 1fr">
+  <div class="panel">
+    <h2>Recent public addresses <span>city / country, IPs masked</span></h2>
+    <table>
+      <thead><tr><th>Address</th><th>Place</th><th>Service</th><th class="n">Ok</th><th class="n">Fail</th><th>Last seen</th></tr></thead>
+      <tbody id="ipbody"><tr><td colspan="6" class="note">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>Flagged activity</h2>
+    <div id="flags" class="note">Loading…</div>
+    <p class="note" style="margin-top:16px">This page is public, so full IP addresses, MAC addresses and other usernames are kept only in a private log on the Pi. Tailscale Funnel went public today, so internet scanners will show up even when nobody signs in.</p>
+  </div>
+</section>
+<footer>
+  <div>Also see <a href="../analytics/">Raspberry Pi Analytics</a> and the <a href="../">Pi-hole dashboard</a>.</div>
+  <div>Read-only public stats: IP addresses are masked, and no passwords, tokens or personal files are published.</div>
+</footer>
+</div>
+<script>window.STATS_PATHS=['access.json'];</script>
+<script src="../assets/dashboard.js"></script>
+<script>
+function sumLogins(map, key){
+  if(!map) return 0;
+  return Object.values(map).reduce((n,r)=>n+(r&&r[key]||0),0);
+}
+function listOrEmpty(arr, fn, empty){
+  if(!arr||!arr.length) return '<p class="note">'+(empty||'None right now.')+'</p>';
+  return '<div class="cores">'+arr.map(fn).join('')+'</div>';
+}
+function rowDevice(title, sub){
+  return '<div class="core"><div class="n">'+title+'</div><div>'+sub+'</div><div class="n"></div></div>';
+}
+async function render(){
+  try{
+    const d=await loadStats();clearErr();setUpdated(d);
+    const cur=d.current||{}, c=d.counts||{};
+    const jf=(cur.jellyfin_sessions||[]);
+    jfs.textContent=String(jf.length);
+    jfss.textContent=jf.length?jf.map(s=>s.device||s.client||'app').join(', '):'no one playing right now';
+    iph.textContent=c.unique_ips_1h==null?'—':c.unique_ips_1h;
+    ipd.textContent=c.unique_ips_24h==null?'—':c.unique_ips_24h;
+    iphs.textContent=(c.unique_public_ips_24h||0)+' public in the last 24 hours';
+    ipds.textContent='home, Tailscale and public, with IPs masked';
+    const ok=sumLogins(c.logins_24h,'ok'), fail=sumLogins(c.logins_24h,'fail');
+    okn.textContent=String(ok); failn.textContent=String(fail);
+    oks.textContent='signed-in sessions counted from service logs';
+    fails.textContent=fail?'including mistyped passwords and probes':'no failed passwords in the log';
+    failcard.className='card '+(fail>=3?'c2':'c3');
+
+    const blocks=[];
+    blocks.push('<h3 style="margin:0 0 8px;font-size:13px;color:var(--muted)">Jellyfin</h3>');
+    blocks.push(listOrEmpty(jf,s=>rowDevice(esc(s.device||s.client||'app'), esc((s.user||'you')+' · '+(s.ip_masked||'')+(s.playing?(' · playing '+s.playing):'')+' · '+(s.via||''))), 'No active Jellyfin sessions.'));
+    blocks.push('<h3 style="margin:16px 0 8px;font-size:13px;color:var(--muted)">Nextcloud devices</h3>');
+    blocks.push(listOrEmpty(cur.nextcloud_devices,s=>rowDevice(esc(s.device||'app'), esc((s.type||'')+' · last '+(s.last||'unknown'))), 'No saved Nextcloud app sessions.'));
+    blocks.push('<h3 style="margin:16px 0 8px;font-size:13px;color:var(--muted)">Tailscale</h3>');
+    blocks.push(listOrEmpty(cur.tailscale_peers,s=>rowDevice(esc(s.name+(s.self?' (this Pi)':'')), esc((s.online?'online':'offline')+' · '+(s.os||'')+' · '+(s.ip_masked||''))), 'No Tailscale peers listed.'));
+    blocks.push('<h3 style="margin:16px 0 8px;font-size:13px;color:var(--muted)">Home network</h3>');
+    blocks.push(listOrEmpty(cur.lan_clients,s=>rowDevice(esc(s.name||'LAN device'), esc((s.ip_masked||'')+(s.vendor?(' · '+s.vendor):'')+(s.state?(' · '+s.state):''))), 'No LAN clients reported.'));
+    current.innerHTML=blocks.join('');
+
+    const logins=c.logins_24h||{};
+    const keys=Object.keys(logins);
+    svcbody.innerHTML=keys.length?keys.map(k=>{
+      const r=logins[k]||{};
+      return '<tr><td>'+esc(k)+'</td><td class="n">'+((r.ok)||0)+'</td><td class="n">'+((r.fail)||0)+'</td></tr>';
+    }).join(''):'<tr><td colspan="3" class="note">No login events in the last 24 hours yet. This fills in as the collector runs.</td></tr>';
+
+    const ips=d.recent_public_ips||[];
+    ipbody.innerHTML=ips.length?ips.map(r=>{
+      const flag=r.suspicious?' style="color:#fecaca"':'';
+      const place=[r.city,r.country].filter(Boolean).join(', ')||'—';
+      const svc=(r.services||[]).join(', ');
+      return '<tr'+flag+'><td class="d">'+esc(r.ip_masked)+'</td><td>'+esc(place)+(r.isp?('<div class="note">'+esc(r.isp)+'</div>'):'')+'</td><td>'+esc(svc)+'</td><td class="n">'+(r.ok||0)+'</td><td class="n">'+(r.fail||0)+'</td><td>'+esc(shortPt(r.last_seen_pt))+'</td></tr>';
+    }).join(''):'<tr><td colspan="6" class="note">No public addresses recorded yet.</td></tr>';
+
+    const sus=d.suspicious||[];
+    flags.innerHTML=sus.length?sus.slice().reverse().map(s=>{
+      return '<div class="flag on" style="margin-bottom:8px"><span class="lab">'+esc(s.service||'')+' · '+esc(s.ip_masked||'')+'</span><span class="val">'+esc((s.detail||'')+' · '+(s.when_pt||''))+'</span></div>';
+    }).join(''):'<div class="flag"><span class="lab">Nothing flagged</span><span class="val">No failed-login bursts or unusual countries in the last 24 hours.</span></div>';
+  }catch(e){bindErr(e);}
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function shortPt(s){return (s||'').replace(/^20\d\d-/,'').replace(' PT','');}
+render();setInterval(render,60000);
+</script>
+</body>
+</html>
