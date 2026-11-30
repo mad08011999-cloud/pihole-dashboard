@@ -1,7 +1,9 @@
 const tzOpt={timeZone:'America/Los_Angeles'};
-Chart.defaults.color='#8a95ad';Chart.defaults.font.family='Inter';Chart.defaults.borderColor='#232c40';
+if(typeof Chart!=='undefined'){
+  Chart.defaults.color='#8a95ad';Chart.defaults.font.family='Inter';Chart.defaults.borderColor='#232c40';
+}
 const fmt=n=>n==null||n==='—'?'—':Number(n).toLocaleString('en-US');
-const ago=s=>{s=Math.max(0,Math.round(s));if(s<60)return s+'s ago';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' d ago'};
+function ago(s){s=Math.max(0,Math.round(s));if(s<60)return s+'s ago';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' d ago'}
 const dur=s=>{if(s==null)return'—';const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m`};
 const tempColor=t=>t==null?'#8a95ad':t>75?'#ef4444':t>=60?'#f59e0b':'#22c55e';
 function fmtB(n){
@@ -46,7 +48,7 @@ function bindErr(e){
 }
 function clearErr(){const el=document.getElementById('err');if(el)el.style.display='none';}
 const charts={};
-function draw(id,cfg){charts[id]&&charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)}
+function draw(id,cfg){if(typeof Chart==='undefined')return;const el=document.getElementById(id);if(!el)return;charts[id]&&charts[id].destroy();charts[id]=new Chart(el,cfg)}
 function getRate(){
   const raw=localStorage.getItem('pi-kwh-rate');
   const n=raw==null?NaN:Number(raw);

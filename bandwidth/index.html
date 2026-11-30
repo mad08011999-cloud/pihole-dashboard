@@ -26,7 +26,6 @@
   <a href="./" class="on">Bandwidth</a>
   <a href="../power/">Electricity</a>
   <a href="../storage/">Storage</a>
-  <a href="../access/">Access</a>
   <a href="../">Pi-hole</a>
 </nav>
 <div id="err" class="err"></div>
@@ -60,7 +59,7 @@
 </section>
 <section class="panel">
   <h2>Active Jellyfin streams</h2>
-  <div id="streambox"><p class="note">Loading…</p></div>
+  <div id="streambox"><p class="note">—</p></div>
 </section>
 <section class="grid eq">
   <div class="panel">
@@ -97,15 +96,11 @@
 const LIVE_URLS=[
   'https://raspberrypi.tail4fa5fd.ts.net:10000/api/live-bandwidth'
 ];
+const LIVE_TIMEOUT_MS=4000;
 const tz=tzOpt;
-let stats=null, live=null, liveOk=false, histDrawn=false;
+let stats=null, live=null, histDrawn=false;
 
-function riskColor(level, score){
-  if(level==='High' || score>=67) return '#ef4444';
-  if(level==='Medium' || score>=34) return '#f59e0b';
-  if(score==null) return '#8a95ad';
-  return '#22c55e';
-}
+function $(id){return document.getElementById(id)}
 function riskClass(level, score){
   if(level==='High' || score>=67) return 'c2';
   if(level==='Medium' || score>=34) return 'c3';
@@ -128,16 +123,14 @@ function pathLabel(p){
   return p||'unknown';
 }
 function pathClass(p){return 'path-'+(p==='lan'||p==='tailscale'||p==='remote'?p:'remote')}
-
-function bwFromStats(d){
-  return d && d.bandwidth ? d.bandwidth : d;
-}
+function bwFromStats(d){return d && d.bandwidth ? d.bandwidth : d}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 function applySnapshot(src, generated, isLive){
-  const t=src.throughput||{};
-  const wlan=t.wlan0||{};
-  const ts=t.tailscale0||{};
-  const minute=t.minute||{};
+  const tput=src.throughput||{};
+  const wlan=tput.wlan0||{};
+  const tsif=tput.tailscale0||{};
+  const minute=tput.minute||{};
   const wifi=src.wifi||{};
   const lat=src.latency||{};
   const cap=src.capacity||src.speedtest||{};
@@ -145,46 +138,52 @@ function applySnapshot(src, generated, isLive){
   const streams=src.streams||{};
   const tail=src.tailscale||{};
 
-  rx.textContent=fmtBps(wlan.rx_bps ?? (minute.wlan0&&minute.wlan0.rx&&minute.wlan0.rx.avg));
-  tx.textContent=fmtBps(wlan.tx_bps ?? (minute.wlan0&&minute.wlan0.tx&&minute.wlan0.tx.avg));
+  const rxNow=wlan.rx_bps ?? (minute.wlan0 && minute.wlan0.rx && minute.wlan0.rx.avg);
+  const txNow=wlan.tx_bps ?? (minute.wlan0 && minute.wlan0.tx && minute.wlan0.tx.avg);
+  $('rx').textContent=fmtBps(rxNow);
+  $('tx').textContent=fmtBps(txNow);
   const wr=minute.wlan0||{};
-  rxs.textContent=wr.rx ? `avg ${fmtBps(wr.rx.avg)} · peak ${fmtBps(wr.rx.peak)} · p95 ${fmtBps(wr.rx.p95)}` : 'wlan0 receive';
-  txs.textContent=wr.tx ? `avg ${fmtBps(wr.tx.avg)} · peak ${fmtBps(wr.tx.peak)} · p95 ${fmtBps(wr.tx.p95)}` : 'wlan0 transmit';
+  $('rxs').textContent=wr.rx ? ('avg '+fmtBps(wr.rx.avg)+' · peak '+fmtBps(wr.rx.peak)+' · p95 '+fmtBps(wr.rx.p95)) : 'wlan0 receive';
+  let txNote=wr.tx ? ('avg '+fmtBps(wr.tx.avg)+' · peak '+fmtBps(wr.tx.peak)+' · p95 '+fmtBps(wr.tx.p95)) : 'wlan0 transmit';
   const tsAvg=minute.tailscale0;
-  if(tsAvg && (tsAvg.tx&&tsAvg.tx.avg || ts.tx_bps)){
-    txs.textContent += ` · tailscale0 ${fmtBps(ts.tx_bps ?? tsAvg.tx.avg)} up`;
+  if(tsAvg && ((tsAvg.tx&&tsAvg.tx.avg) || tsif.tx_bps)){
+    txNote += ' · tailscale0 '+fmtBps(tsif.tx_bps ?? tsAvg.tx.avg)+' up';
   }
+  $('txs').textContent=txNote;
 
   const up=cap.upload_bps ?? cap.up_bps ?? (src.speedtest||{}).up_bps;
   const upAt=cap.upload_measured_at ?? (src.speedtest||{}).ts;
-  capEl=document.getElementById('cap');
-  capEl.textContent=up==null?'Not measured':mbps(up);
+  $('cap').textContent=up==null?'Not measured':mbps(up);
   const funnel=cap.funnel_adjusted_bps;
-  caps.textContent=up==null
+  $('caps').textContent=up==null
     ? 'a short speed test runs at most every 6 hours'
     : ((funnel?('Funnel-adjusted '+mbps(funnel)+' · '):'') + (upAt?('measured '+ago(Date.now()/1000-upAt)):'Cloudflare test'));
 
   const score=risk.score, level=risk.level||'—';
-  riskEl=document.getElementById('risk');
-  riskEl.textContent=score==null?'—':score+' · '+level;
-  risks.textContent=risk.why||'score 0–100';
-  riskfill.style.width=Math.max(0,Math.min(100,score||0))+'%';
-  riskcard.className='card '+riskClass(level, score);
+  $('risk').textContent=score==null?'—':score+' · '+level;
+  $('risks').textContent=risk.why||'score 0–100';
+  $('riskfill').style.width=Math.max(0,Math.min(100,score||0))+'%';
+  $('riskcard').className='card '+riskClass(level, score);
 
-  signal.textContent=wifi.signal_dbm==null?'—':wifi.signal_dbm+' dBm';
-  phyrate.textContent=wifi.tx_mbps==null?'—':wifi.tx_mbps+' Mbps';
+  $('signal').textContent=wifi.signal_dbm==null?'—':wifi.signal_dbm+' dBm';
+  $('phyrate').textContent=wifi.tx_mbps==null?'—':wifi.tx_mbps+' Mbps';
   const gw=lat.gateway||{}, wan=lat.wan||{};
-  gwms.textContent=ms(gw.avg_ms, gw.jitter_ms!=null?('jitter '+Number(gw.jitter_ms).toFixed(0)+' ms'):'');
-  wanms.textContent=ms(wan.avg_ms, [
+  $('gwms').textContent=ms(gw.avg_ms, gw.jitter_ms!=null?('jitter '+Number(gw.jitter_ms).toFixed(0)+' ms'):'');
+  const wanBits=[
     wan.jitter_ms!=null?('jitter '+Number(wan.jitter_ms).toFixed(0)+' ms'):null,
     wan.loss_pct?('loss '+Number(wan.loss_pct).toFixed(0)+'%'):null
-  ].filter(Boolean).join(' · '));
-  const ssid=wifi.ssid?('SSID '+wifi.ssid+' · '):'';
-  const freq=wifi.freq_mhz?Math.round(wifi.freq_mhz)+' MHz · ':'';
-  wifinote.textContent=ssid+freq+(wifi.efficiency?('goodput uses '+(wifi.efficiency*100).toFixed(0)+'% of the PHY rate. ':'') )+(tail.path?('Tailscale path: '+tail.path+'. '):'')+'Ping targets are the LAN gateway and 1.1.1.1.';
+  ].filter(Boolean).join(' · ');
+  $('wanms').textContent=ms(wan.avg_ms, wanBits);
+  const parts=[];
+  if(wifi.ssid) parts.push('SSID '+wifi.ssid);
+  if(wifi.freq_mhz) parts.push(Math.round(wifi.freq_mhz)+' MHz');
+  if(wifi.efficiency) parts.push('goodput uses '+(wifi.efficiency*100).toFixed(0)+'% of the PHY rate');
+  if(tail.path) parts.push('Tailscale path: '+tail.path);
+  parts.push('Ping targets are the LAN gateway and 1.1.1.1.');
+  $('wifinote').textContent=parts.join(' · ');
 
-  hlan.textContent=mbps(risk.headroom_lan_bps);
-  hrem.textContent=risk.headroom_remote_bps==null && up==null ? 'awaiting speed test' : mbps(risk.headroom_remote_bps);
+  $('hlan').textContent=mbps(risk.headroom_lan_bps);
+  $('hrem').textContent=(risk.headroom_remote_bps==null && up==null) ? 'awaiting speed test' : mbps(risk.headroom_remote_bps);
   const est=risk.estimate||{};
   const lanE=est.lan||{}, remE=est.remote||{};
   function pair(a,b){
@@ -193,153 +192,140 @@ function applySnapshot(src, generated, isLive){
     if(b!=null) bits.push(b+' remote');
     return bits.length?bits.join(' · '):'—';
   }
-  n1080.textContent=pair(lanE.n1080p, remE.n1080p);
-  n4k.textContent=pair(lanE.n4k, remE.n4k);
-  headnote.textContent=(risk.why||headnote.textContent);
+  $('n1080').textContent=pair(lanE.n1080p, remE.n1080p);
+  $('n4k').textContent=pair(lanE.n4k, remE.n4k);
+  if(risk.why) $('headnote').textContent=risk.why;
 
   renderStreams(streams);
 
-  const pill=document.getElementById('livepill');
-  const udot=document.getElementById('udot'), utxt=document.getElementById('utxt');
+  const pill=$('livepill'), udot=$('udot'), utxt=$('utxt');
   const age=Date.now()/1000-generated;
-  if(udot)udot.className='dot '+(age<(isLive?20:1800)?'on':'stale');
+  if(udot) udot.className='dot '+(age<(isLive?20:1800)?'on':'stale');
   if(isLive){
-    pill.className='pill live';
-    utxt.textContent='Live · '+ago(age)+' · '+new Date(generated*1000).toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit',second:'2-digit'})+' PT';
+    if(pill) pill.className='pill live';
+    if(utxt) utxt.textContent='Live · '+ago(age)+' · '+new Date(generated*1000).toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit',second:'2-digit'})+' PT';
   }else{
-    pill.className='pill cached';
-    utxt.textContent='Published snapshot · '+ago(age)+' · '+new Date(generated*1000).toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit'})+' PT';
+    if(pill) pill.className='pill cached';
+    if(utxt) utxt.textContent='Published snapshot · '+ago(age)+' · '+new Date(generated*1000).toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit'})+' PT';
   }
 }
 
 function renderStreams(streams){
-  const box=document.getElementById('streambox');
-  const items=streams.items||[];
+  const box=$('streambox');
+  const items=(streams&&streams.items)||[];
   if(!items.length){
     box.innerHTML='<p class="note">No active Jellyfin streams.</p>';
     return;
   }
   const rows=items.map(x=>{
-    const why=(x.reasons&&x.reasons.length)?'<div class="s">'+x.reasons.join(', ')+'</div>':'';
+    const why=(x.reasons&&x.reasons.length)?'<div class="s">'+esc(x.reasons.join(', '))+'</div>':'';
     const who=[x.user,x.client,x.title].filter(Boolean).join(' · ')||'Stream';
     const method=x.transcode?('Transcode'+(x.method&&x.method!=='Transcode'?' · '+x.method:'')):(x.method||'Direct play');
     const h=x.height?(' · '+x.height+'p'):'';
     const paused=x.paused?' · paused':'';
-    return `<tr>
-      <td>${esc(who)}</td>
-      <td>${esc(method)}${h}${paused}${why}</td>
-      <td>${x.bitrate?fmtBps(x.bitrate):'—'}</td>
-      <td class="${pathClass(x.path)}">${esc(pathLabel(x.path))}</td>
-    </tr>`;
+    return '<tr><td>'+esc(who)+'</td><td>'+esc(method)+h+paused+why+'</td><td>'+(x.bitrate?fmtBps(x.bitrate):'—')+'</td><td class="'+pathClass(x.path)+'">'+esc(pathLabel(x.path))+'</td></tr>';
   }).join('');
-  box.innerHTML=`<table class="streams"><thead><tr><th>Who / what</th><th>How</th><th>Bitrate</th><th>Path</th></tr></thead><tbody>${rows}</tbody></table>`;
-}
-function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-
-function series(rows, keys){
-  const labels=rows.map(r=>new Date(r.t*1000));
-  const mk=(key,label,color,fill)=>{
-    return {label, data:rows.map(r=>r[key]==null?null:r[key]/1e6), borderColor:color, backgroundColor:fill||color+'22', tension:.3, fill:!!fill, pointRadius:0, borderWidth:2, spanGaps:true};
-  };
-  return {labels, datasets:keys};
+  box.innerHTML='<table class="streams"><thead><tr><th>Who / what</th><th>How</th><th>Bitrate</th><th>Path</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
 
 function drawHistory(d){
   const h24=d.history_24h||[], h7=d.history_7d||[];
-  const line=(id, rows, ds, yTitle)=>({
-    type:'line',
-    data:{labels:rows.map(r=>new Date(r.t*1000)), datasets:ds},
-    options:{
-      responsive:true, maintainAspectRatio:false, animation:false,
-      interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:true,labels:{boxWidth:10}}},
-      scales:{
-        x:{type:'time', time:{tooltipFormat:'MMM d, h:mm a', displayFormats:{hour:'h a', minute:'h:mm a', day:'MMM d'}}, ticks:{maxTicksLimit:8}, adapters:{date:{zone:'America/Los_Angeles'}}},
-        y:{title:{display:true,text:yTitle}, beginAtZero:true}
-      }
-    }
-  });
-  // Chart.js 4 without the date adapter: use category/time via ticks callback like other pages.
-  function drawLines(id, rows, datasets, yTitle, unit){
+  function drawLines(id, rows, datasets, yTitle, yMax){
     const labels=rows.map(r=>{
       const dt=new Date(r.t*1000);
       return dt.toLocaleString('en-US',{...tz,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
     });
     draw(id,{
       type:'line',
-      data:{labels, datasets:datasets.map(ds=>({...ds, data:rows.map(ds.mapFn), pointRadius:0, tension:.3, borderWidth:2, spanGaps:true, fill:!!ds.fill, backgroundColor:ds.fill||'transparent'}))},
+      data:{
+        labels,
+        datasets:datasets.map(ds=>({
+          label:ds.label,
+          borderColor:ds.borderColor,
+          borderDash:ds.borderDash,
+          data:rows.map(ds.mapFn),
+          pointRadius:0,
+          tension:.3,
+          borderWidth:2,
+          spanGaps:true,
+          fill:!!ds.fill,
+          backgroundColor:ds.fill||'transparent'
+        }))
+      },
       options:{
         responsive:true, maintainAspectRatio:false, animation:false,
         interaction:{mode:'index',intersect:false},
         plugins:{legend:{display:true,labels:{boxWidth:10,boxHeight:10}}},
         scales:{
           x:{ticks:{maxTicksLimit:8,maxRotation:0}},
-          y:{beginAtZero:true, title:{display:true,text:yTitle}, ticks:{callback:v=>unit?v+unit:v}}
+          y:{beginAtZero:true, suggestedMax:yMax, title:{display:true,text:yTitle}}
         }
       }
     });
   }
-  const thru=(rows)=>[
+  const thru=[
     {label:'wlan0 down', borderColor:'#38bdf8', mapFn:r=>(r.wlan_rx_avg??r.rx_bps)==null?null:(r.wlan_rx_avg??r.rx_bps)/1e6, fill:'#38bdf822'},
     {label:'wlan0 up', borderColor:'#22d3ee', mapFn:r=>(r.wlan_tx_avg??r.tx_bps)==null?null:(r.wlan_tx_avg??r.tx_bps)/1e6},
     {label:'wlan0 up peak', borderColor:'#818cf8', borderDash:[4,3], mapFn:r=>r.wlan_tx_peak==null?null:r.wlan_tx_peak/1e6},
     {label:'tailscale0 up', borderColor:'#f59e0b', mapFn:r=>r.ts_tx_avg==null?null:r.ts_tx_avg/1e6}
   ];
   const riskDs=[{label:'Risk score', borderColor:'#f59e0b', mapFn:r=>r.risk_score==null?null:r.risk_score, fill:'#f59e0b22'}];
-  drawLines('c24', h24, thru(h24), 'Mbps', '');
-  drawLines('c7', h7, thru(h7), 'Mbps', '');
-  drawLines('r24', h24, riskDs, 'Score', '');
-  drawLines('r7', h7, riskDs, 'Score', '');
-  // Fix y for risk 0-100
-  if(charts.r24){charts.r24.options.scales.y.max=100;charts.r24.update('none')}
-  if(charts.r7){charts.r7.options.scales.y.max=100;charts.r7.update('none')}
+  drawLines('c24', h24, thru, 'Mbps');
+  drawLines('c7', h7, thru, 'Mbps');
+  drawLines('r24', h24, riskDs, 'Score', 100);
+  drawLines('r7', h7, riskDs, 'Score', 100);
 }
 
 async function fetchLive(){
   for(const url of LIVE_URLS){
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(), LIVE_TIMEOUT_MS);
     try{
-      const r=await fetch(url+'?t='+Date.now(),{cache:'no-store', mode:'cors'});
+      const r=await fetch(url+'?t='+Date.now(),{cache:'no-store', mode:'cors', signal:ctrl.signal});
       if(!r.ok) throw new Error('HTTP '+r.status);
       const d=await r.json();
-      if(!d || d.ok===false) throw new Error(d&&d.error||'empty');
+      if(!d || d.ok===false) throw new Error((d&&d.error)||'empty');
       return d;
-    }catch(e){ /* try next / fall back */ }
+    }catch(e){
+      /* try next URL, then fall back to stats.json */
+    }finally{
+      clearTimeout(timer);
+    }
   }
   return null;
 }
 
-async function render(forceHist){
+async function renderFromStats(){
   try{
-    if(!stats){
-      stats=await loadStats();
-      clearErr();
-    }
-    const snap=bwFromStats(stats);
-    if(live && live.generated){
-      applySnapshot(live, live.generated, true);
-    }else{
-      applySnapshot(snap, stats.generated||snap.generated, false);
-    }
-    if(!histDrawn || forceHist){
-      drawHistory(stats);
-      histDrawn=true;
-    }
-  }catch(e){bindErr(e)}
+    stats=await loadStats();
+    clearErr();
+    applySnapshot(bwFromStats(stats), stats.generated || (stats.bandwidth&&stats.bandwidth.generated), false);
+    try{ drawHistory(stats); histDrawn=true; }
+    catch(e){ console.error('bandwidth charts', e); }
+  }catch(e){ bindErr(e); }
 }
 
 async function tickLive(){
-  const d=await fetchLive();
-  if(d){live=d; liveOk=true;}
-  else {live=null; liveOk=false;}
-  await render(false);
+  try{
+    const d=await fetchLive();
+    if(d && d.generated){
+      live=d;
+      applySnapshot(d, d.generated, true);
+    }
+  }catch(e){ /* keep the stats.json snapshot */ }
 }
 
-render(true);
+renderFromStats();
 tickLive();
 setInterval(tickLive, 5000);
 setInterval(async ()=>{
-  try{stats=await loadStats(); histDrawn=false; await render(true);}catch(e){}
+  try{
+    stats=await loadStats();
+    if(!histDrawn || true){ try{ drawHistory(stats); histDrawn=true; }catch(e){} }
+    if(!live) applySnapshot(bwFromStats(stats), stats.generated || (stats.bandwidth&&stats.bandwidth.generated), false);
+  }catch(e){}
 }, 60*1000);
 </script>
+
 </body>
 </html>
