@@ -46,6 +46,10 @@ td.n{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.7}
 footer a{color:#9db4ff;text-decoration:none}
 .err{display:none;background:#3a1418;border:1px solid #7f1d1d;color:#fecaca;padding:12px 14px;border-radius:10px;margin-bottom:14px;font-size:13px}
+.anav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.anav a{padding:7px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted);text-decoration:none;font-weight:600}
+.anav a:hover{color:var(--text)}
+.anav a.on{color:var(--text);border-color:#3b82f6;background:#152036;box-shadow:0 0 0 3px #3b82f622}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
 @media(max-width:480px){.card .v{font-size:26px}.mini{grid-template-columns:1fr 1fr}}
 </style>
@@ -59,6 +63,13 @@ footer a{color:#9db4ff;text-decoration:none}
     <span class="pill" title="Stats are pushed from the Pi every 10 minutes"><span id="udot" class="dot"></span><span id="utxt">—</span></span>
   </div>
 </header>
+<nav class="anav" aria-label="Analytics">
+  <a href="analytics/">Analytics</a>
+  <a href="temp/">Temperature</a>
+  <a href="usage/">Data usage</a>
+  <a href="power/">Electricity</a>
+  <a href="./" class="on">Pi-hole</a>
+</nav>
 <div id="err" class="err"></div>
 <section class="cards">
   <div class="card c1"><div class="k">Total queries</div><div class="v" id="total">—</div><div class="s" id="totals">last 24 hours</div><div class="ic">🌐</div></div>
@@ -88,7 +99,7 @@ footer a{color:#9db4ff;text-decoration:none}
 </section>
 <footer>
   <div id="ver">—</div>
-  <div>Also see the <a href="temp/">Raspberry Pi CPU temperature dashboard</a>.</div>
+  <div>Also see <a href="analytics/">Raspberry Pi Analytics</a> — temperature, data usage and electricity.</div>
   <div>Stats only: no device names, IP addresses or browsing history are published. The Pi-hole admin page is not exposed to the internet.</div>
 </footer>
 </div>

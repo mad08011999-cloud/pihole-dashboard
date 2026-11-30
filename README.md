@@ -14,3 +14,14 @@ Sibling page with live, read-only CPU temperature, per-core load, clock frequenc
 https://mad08011999-cloud.github.io/pihole-dashboard/temp/
 
 The Pi records a sample every minute and this publisher includes `temp/stats.json` in the same 10-minute push.
+
+# Analytics dashboards
+
+Sibling pages for CPU temperature, data usage and estimated electricity, in the same style:
+
+- https://mad08011999-cloud.github.io/pihole-dashboard/analytics/
+- https://mad08011999-cloud.github.io/pihole-dashboard/temp/
+- https://mad08011999-cloud.github.io/pihole-dashboard/usage/
+- https://mad08011999-cloud.github.io/pihole-dashboard/power/
+
+The Pi records a sample every minute; this publisher includes `analytics/stats.json` in the same 10-minute push.
