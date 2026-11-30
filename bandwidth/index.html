@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raspberry Pi · Bandwidth</title>
+<meta name="description" content="Live throughput, Wi-Fi quality, Jellyfin stream headroom and buffering-risk analysis for the home Raspberry Pi.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/dashboard.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo bandwidth">📡</div><div><h1>Bandwidth</h1><div class="sub">Actual throughput, stream headroom and a buffering-risk score · 5-second samples, 10-minute public publish</div></div></div>
+  <div class="status">
+    <span class="pill" id="livepill"><span id="udot" class="dot"></span><span id="utxt">—</span></span>
+  </div>
+</header>
+<nav class="anav" aria-label="Analytics">
+  <a href="../analytics/">Analytics</a>
+  <a href="../temp/">Temperature</a>
+  <a href="../usage/">Data usage</a>
+  <a href="./" class="on">Bandwidth</a>
+  <a href="../power/">Electricity</a>
+  <a href="../storage/">Storage</a>
+  <a href="../">Pi-hole</a>
+</nav>
+<div id="err" class="err"></div>
+<section class="cards">
+  <div class="card c1"><div class="k">Download now</div><div class="v" id="rx">—</div><div class="s" id="rxs">wlan0 receive</div><div class="ic">⬇️</div></div>
+  <div class="card c7"><div class="k">Upload now</div><div class="v" id="tx">—</div><div class="s" id="txs">wlan0 transmit · streams leave this way</div><div class="ic">⬆️</div></div>
+  <div class="card c5"><div class="k">Upload capacity</div><div class="v" id="cap">—</div><div class="s" id="caps">last speed test · remote viewing is upload-bound</div><div class="ic">📶</div></div>
+  <div class="card c4" id="riskcard"><div class="k">Buffering risk</div><div class="v" id="risk">—</div><div class="s" id="risks">score 0–100</div><div class="riskbar" aria-hidden="true"><i id="riskfill"></i></div><div class="ic">📉</div></div>
+</section>
+<section class="grid eq">
+  <div class="panel">
+    <h2>Path quality</h2>
+    <div class="mini">
+      <div><b id="signal">—</b><small>Wi-Fi signal</small></div>
+      <div><b id="phyrate">—</b><small>Wi-Fi tx bitrate (PHY)</small></div>
+      <div><b id="gwms">—</b><small>LAN gateway ping</small></div>
+      <div><b id="wanms">—</b><small>1.1.1.1 ping / jitter</small></div>
+    </div>
+    <p class="note" id="wifinote">Link quality is read from <code>iw dev wlan0 link</code> and <code>/proc/net/wireless</code>.</p>
+  </div>
+  <div class="panel">
+    <h2>Headroom &amp; concurrent streams</h2>
+    <div class="mini">
+      <div><b id="hlan">—</b><small>LAN headroom</small></div>
+      <div><b id="hrem">—</b><small>Remote / Funnel headroom</small></div>
+      <div><b id="n1080">—</b><small>max 1080p (~8 Mbps) now</small></div>
+      <div><b id="n4k">—</b><small>max 4K (~25 Mbps) now</small></div>
+    </div>
+    <p class="note" id="headnote">LAN available is the Wi-Fi transmit bitrate times an efficiency factor. Remote available is the last measured upload, derated when Funnel/DERP is in use.</p>
+  </div>
+</section>
+<section class="panel">
+  <h2>Active Jellyfin streams</h2>
+  <div id="streambox"><p class="note">Loading…</p></div>
+</section>
+<section class="grid eq">
+  <div class="panel">
+    <h2>Throughput · last 24 hours</h2>
+    <canvas id="c24" height="140"></canvas>
+  </div>
+  <div class="panel">
+    <h2>Buffering-risk score · last 24 hours</h2>
+    <canvas id="r24" height="140"></canvas>
+  </div>
+</section>
+<section class="grid eq">
+  <div class="panel">
+    <h2>Throughput · last 7 days</h2>
+    <canvas id="c7" height="140"></canvas>
+  </div>
+  <div class="panel">
+    <h2>Buffering-risk score · last 7 days</h2>
+    <canvas id="r7" height="140"></canvas>
+  </div>
+</section>
+<section class="panel">
+  <h2>What these numbers mean</h2>
+  <p class="note" id="modelnote">Throughput is measured on wlan0 and tailscale0 every few seconds and summarized each minute (average, peak and 95th percentile). The buffering-risk score (0–100) combines utilization of available bandwidth, remaining headroom, ping loss/jitter/latency, Wi-Fi signal, transcode CPU and throughput variance. 0–33 is Low, 34–66 Medium, 67–100 High. A short Cloudflare speed test runs at most every 6 hours (up to about 12 MB each way, skipped while someone is streaming) because remote streaming is upload-bound. This page is published every 10 minutes; when the request app is reachable it also polls a read-only <code>/api/live-bandwidth</code> snapshot every 5 seconds.</p>
+</section>
+<footer>
+  <div>Also see <a href="../usage/">data usage</a>, <a href="../temp/">temperature</a> and the <a href="../">Pi-hole dashboard</a>.</div>
+  <div>Read-only public stats: no passwords, API keys, client IPs or BSSID/MAC addresses are published.</div>
+</footer>
+</div>
+<script>window.STATS_PATHS=['../analytics/stats.json','stats.json'];</script>
+<script src="../assets/dashboard.js"></script>
+<script>
+const LIVE_URLS=[
+  'https://raspberrypi.tail4fa5fd.ts.net:10000/api/live-bandwidth'
+];
+const tz=tzOpt;
+let stats=null, live=null, liveOk=false, histDrawn=false;
+
+function riskColor(level, score){
+  if(level==='High' || score>=67) return '#ef4444';
+  if(level==='Medium' || score>=34) return '#f59e0b';
+  if(score==null) return '#8a95ad';
+  return '#22c55e';
+}
+function riskClass(level, score){
+  if(level==='High' || score>=67) return 'c2';
+  if(level==='Medium' || score>=34) return 'c3';
+  return 'c4';
+}
+function mbps(bps){
+  if(bps==null) return '—';
+  const m=Number(bps)/1e6;
+  return (m>=10?m.toFixed(1):m.toFixed(2))+' Mbps';
+}
+function ms(v, extra){
+  if(v==null) return '—';
+  const s=Number(v).toFixed(v>=20?0:1)+' ms';
+  return extra?s+' · '+extra:s;
+}
+function pathLabel(p){
+  if(p==='lan') return 'LAN';
+  if(p==='tailscale') return 'Tailscale';
+  if(p==='remote') return 'Remote / Funnel';
+  return p||'unknown';
+}
+function pathClass(p){return 'path-'+(p==='lan'||p==='tailscale'||p==='remote'?p:'remote')}
+
+function bwFromStats(d){
+  return d && d.bandwidth ? d.bandwidth : d;
+}
+
+function applySnapshot(src, generated, isLive){
+  const t=src.throughput||{};
+  const wlan=t.wlan0||{};
+  const ts=t.tailscale0||{};
+  const minute=t.minute||{};
+  const wifi=src.wifi||{};
+  const lat=src.latency||{};
+  const cap=src.capacity||src.speedtest||{};
+  const risk=src.risk||{};
+  const streams=src.streams||{};
+  const tail=src.tailscale||{};
+
+  rx.textContent=fmtBps(wlan.rx_bps ?? (minute.wlan0&&minute.wlan0.rx&&minute.wlan0.rx.avg));
+  tx.textContent=fmtBps(wlan.tx_bps ?? (minute.wlan0&&minute.wlan0.tx&&minute.wlan0.tx.avg));
+  const wr=minute.wlan0||{};
+  rxs.textContent=wr.rx ? `avg ${fmtBps(wr.rx.avg)} · peak ${fmtBps(wr.rx.peak)} · p95 ${fmtBps(wr.rx.p95)}` : 'wlan0 receive';
+  txs.textContent=wr.tx ? `avg ${fmtBps(wr.tx.avg)} · peak ${fmtBps(wr.tx.peak)} · p95 ${fmtBps(wr.tx.p95)}` : 'wlan0 transmit';
+  const tsAvg=minute.tailscale0;
+  if(tsAvg && (tsAvg.tx&&tsAvg.tx.avg || ts.tx_bps)){
+    txs.textContent += ` · tailscale0 ${fmtBps(ts.tx_bps ?? tsAvg.tx.avg)} up`;
+  }
+
+  const up=cap.upload_bps ?? cap.up_bps ?? (src.speedtest||{}).up_bps;
+  const upAt=cap.upload_measured_at ?? (src.speedtest||{}).ts;
+  capEl=document.getElementById('cap');
+  capEl.textContent=up==null?'Not measured':mbps(up);
+  const funnel=cap.funnel_adjusted_bps;
+  caps.textContent=up==null
+    ? 'a short speed test runs at most every 6 hours'
+    : ((funnel?('Funnel-adjusted '+mbps(funnel)+' · '):'') + (upAt?('measured '+ago(Date.now()/1000-upAt)):'Cloudflare test'));
+
+  const score=risk.score, level=risk.level||'—';
+  riskEl=document.getElementById('risk');
+  riskEl.textContent=score==null?'—':score+' · '+level;
+  risks.textContent=risk.why||'score 0–100';
+  riskfill.style.width=Math.max(0,Math.min(100,score||0))+'%';
+  riskcard.className='card '+riskClass(level, score);
+
+  signal.textContent=wifi.signal_dbm==null?'—':wifi.signal_dbm+' dBm';
+  phyrate.textContent=wifi.tx_mbps==null?'—':wifi.tx_mbps+' Mbps';
+  const gw=lat.gateway||{}, wan=lat.wan||{};
+  gwms.textContent=ms(gw.avg_ms, gw.jitter_ms!=null?('jitter '+Number(gw.jitter_ms).toFixed(0)+' ms'):'');
+  wanms.textContent=ms(wan.avg_ms, [
+    wan.jitter_ms!=null?('jitter '+Number(wan.jitter_ms).toFixed(0)+' ms'):null,
+    wan.loss_pct?('loss '+Number(wan.loss_pct).toFixed(0)+'%'):null
+  ].filter(Boolean).join(' · '));
+  const ssid=wifi.ssid?('SSID '+wifi.ssid+' · '):'';
+  const freq=wifi.freq_mhz?Math.round(wifi.freq_mhz)+' MHz · ':'';
+  wifinote.textContent=ssid+freq+(wifi.efficiency?('goodput uses '+(wifi.efficiency*100).toFixed(0)+'% of the PHY rate. ':'') )+(tail.path?('Tailscale path: '+tail.path+'. '):'')+'Ping targets are the LAN gateway and 1.1.1.1.';
+
+  hlan.textContent=mbps(risk.headroom_lan_bps);
+  hrem.textContent=risk.headroom_remote_bps==null && up==null ? 'awaiting speed test' : mbps(risk.headroom_remote_bps);
+  const est=risk.estimate||{};
+  const lanE=est.lan||{}, remE=est.remote||{};
+  function pair(a,b){
+    const bits=[];
+    if(a!=null) bits.push(a+' on LAN');
+    if(b!=null) bits.push(b+' remote');
+    return bits.length?bits.join(' · '):'—';
+  }
+  n1080.textContent=pair(lanE.n1080p, remE.n1080p);
+  n4k.textContent=pair(lanE.n4k, remE.n4k);
+  headnote.textContent=(risk.why||headnote.textContent);
+
+  renderStreams(streams);
+
+  const pill=document.getElementById('livepill');
+  const udot=document.getElementById('udot'), utxt=document.getElementById('utxt');
+  const age=Date.now()/1000-generated;
+  if(udot)udot.className='dot '+(age<(isLive?20:1800)?'on':'stale');
+  if(isLive){
+    pill.className='pill live';
+    utxt.textContent='Live · '+ago(age)+' · '+new Date(generated*1000).toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit',second:'2-digit'})+' PT';
+  }else{
+    pill.className='pill cached';
+    utxt.textContent='Published snapshot · '+ago(age)+' · '+new Date(generated*1000).toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit'})+' PT';
+  }
+}
+
+function renderStreams(streams){
+  const box=document.getElementById('streambox');
+  const items=streams.items||[];
+  if(!items.length){
+    box.innerHTML='<p class="note">No active Jellyfin streams.</p>';
+    return;
+  }
+  const rows=items.map(x=>{
+    const why=(x.reasons&&x.reasons.length)?'<div class="s">'+x.reasons.join(', ')+'</div>':'';
+    const who=[x.user,x.client,x.title].filter(Boolean).join(' · ')||'Stream';
+    const method=x.transcode?('Transcode'+(x.method&&x.method!=='Transcode'?' · '+x.method:'')):(x.method||'Direct play');
+    const h=x.height?(' · '+x.height+'p'):'';
+    const paused=x.paused?' · paused':'';
+    return `<tr>
+      <td>${esc(who)}</td>
+      <td>${esc(method)}${h}${paused}${why}</td>
+      <td>${x.bitrate?fmtBps(x.bitrate):'—'}</td>
+      <td class="${pathClass(x.path)}">${esc(pathLabel(x.path))}</td>
+    </tr>`;
+  }).join('');
+  box.innerHTML=`<table class="streams"><thead><tr><th>Who / what</th><th>How</th><th>Bitrate</th><th>Path</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function series(rows, keys){
+  const labels=rows.map(r=>new Date(r.t*1000));
+  const mk=(key,label,color,fill)=>{
+    return {label, data:rows.map(r=>r[key]==null?null:r[key]/1e6), borderColor:color, backgroundColor:fill||color+'22', tension:.3, fill:!!fill, pointRadius:0, borderWidth:2, spanGaps:true};
+  };
+  return {labels, datasets:keys};
+}
+
+function drawHistory(d){
+  const h24=d.history_24h||[], h7=d.history_7d||[];
+  const line=(id, rows, ds, yTitle)=>({
+    type:'line',
+    data:{labels:rows.map(r=>new Date(r.t*1000)), datasets:ds},
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:true,labels:{boxWidth:10}}},
+      scales:{
+        x:{type:'time', time:{tooltipFormat:'MMM d, h:mm a', displayFormats:{hour:'h a', minute:'h:mm a', day:'MMM d'}}, ticks:{maxTicksLimit:8}, adapters:{date:{zone:'America/Los_Angeles'}}},
+        y:{title:{display:true,text:yTitle}, beginAtZero:true}
+      }
+    }
+  });
+  // Chart.js 4 without the date adapter: use category/time via ticks callback like other pages.
+  function drawLines(id, rows, datasets, yTitle, unit){
+    const labels=rows.map(r=>{
+      const dt=new Date(r.t*1000);
+      return dt.toLocaleString('en-US',{...tz,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    });
+    draw(id,{
+      type:'line',
+      data:{labels, datasets:datasets.map(ds=>({...ds, data:rows.map(ds.mapFn), pointRadius:0, tension:.3, borderWidth:2, spanGaps:true, fill:!!ds.fill, backgroundColor:ds.fill||'transparent'}))},
+      options:{
+        responsive:true, maintainAspectRatio:false, animation:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{legend:{display:true,labels:{boxWidth:10,boxHeight:10}}},
+        scales:{
+          x:{ticks:{maxTicksLimit:8,maxRotation:0}},
+          y:{beginAtZero:true, title:{display:true,text:yTitle}, ticks:{callback:v=>unit?v+unit:v}}
+        }
+      }
+    });
+  }
+  const thru=(rows)=>[
+    {label:'wlan0 down', borderColor:'#38bdf8', mapFn:r=>(r.wlan_rx_avg??r.rx_bps)==null?null:(r.wlan_rx_avg??r.rx_bps)/1e6, fill:'#38bdf822'},
+    {label:'wlan0 up', borderColor:'#22d3ee', mapFn:r=>(r.wlan_tx_avg??r.tx_bps)==null?null:(r.wlan_tx_avg??r.tx_bps)/1e6},
+    {label:'wlan0 up peak', borderColor:'#818cf8', borderDash:[4,3], mapFn:r=>r.wlan_tx_peak==null?null:r.wlan_tx_peak/1e6},
+    {label:'tailscale0 up', borderColor:'#f59e0b', mapFn:r=>r.ts_tx_avg==null?null:r.ts_tx_avg/1e6}
+  ];
+  const riskDs=[{label:'Risk score', borderColor:'#f59e0b', mapFn:r=>r.risk_score==null?null:r.risk_score, fill:'#f59e0b22'}];
+  drawLines('c24', h24, thru(h24), 'Mbps', '');
+  drawLines('c7', h7, thru(h7), 'Mbps', '');
+  drawLines('r24', h24, riskDs, 'Score', '');
+  drawLines('r7', h7, riskDs, 'Score', '');
+  // Fix y for risk 0-100
+  if(charts.r24){charts.r24.options.scales.y.max=100;charts.r24.update('none')}
+  if(charts.r7){charts.r7.options.scales.y.max=100;charts.r7.update('none')}
+}
+
+async function fetchLive(){
+  for(const url of LIVE_URLS){
+    try{
+      const r=await fetch(url+'?t='+Date.now(),{cache:'no-store', mode:'cors'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const d=await r.json();
+      if(!d || d.ok===false) throw new Error(d&&d.error||'empty');
+      return d;
+    }catch(e){ /* try next / fall back */ }
+  }
+  return null;
+}
+
+async function render(forceHist){
+  try{
+    if(!stats){
+      stats=await loadStats();
+      clearErr();
+    }
+    const snap=bwFromStats(stats);
+    if(live && live.generated){
+      applySnapshot(live, live.generated, true);
+    }else{
+      applySnapshot(snap, stats.generated||snap.generated, false);
+    }
+    if(!histDrawn || forceHist){
+      drawHistory(stats);
+      histDrawn=true;
+    }
+  }catch(e){bindErr(e)}
+}
+
+async function tickLive(){
+  const d=await fetchLive();
+  if(d){live=d; liveOk=true;}
+  else {live=null; liveOk=false;}
+  await render(false);
+}
+
+render(true);
+tickLive();
+setInterval(tickLive, 5000);
+setInterval(async ()=>{
+  try{stats=await loadStats(); histDrawn=false; await render(true);}catch(e){}
+}, 60*1000);
+</script>
+</body>
+</html>

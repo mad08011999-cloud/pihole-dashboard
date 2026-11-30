@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raspberry Pi · Analytics</title>
-<meta name="description" content="CPU temperature, data usage and estimated electricity for the home Raspberry Pi.">
+<meta name="description" content="CPU temperature, data usage, bandwidth and estimated electricity for the home Raspberry Pi.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
 <body>
 <div class="wrap">
 <header>
-  <div class="brand"><div class="logo analytics">📈</div><div><h1>Raspberry Pi Analytics</h1><div class="sub">Temperature, data usage and estimated electricity · read-only public stats</div></div></div>
+  <div class="brand"><div class="logo analytics">📈</div><div><h1>Raspberry Pi Analytics</h1><div class="sub">Temperature, data, bandwidth, storage and estimated electricity · read-only public stats</div></div></div>
   <div class="status">
     <span class="pill"><span id="udot" class="dot"></span><span id="utxt">—</span></span>
   </div>
@@ -23,6 +23,7 @@
   <a href="./" class="on">Analytics</a>
   <a href="../temp/">Temperature</a>
   <a href="../usage/">Data usage</a>
+  <a href="../bandwidth/">Bandwidth</a>
   <a href="../power/">Electricity</a>
   <a href="../storage/">Storage</a>
   <a href="../">Pi-hole</a>
@@ -31,6 +32,7 @@
 <section class="cards">
   <div class="card c3" id="tempcard"><a class="stretch" href="../temp/" aria-label="Open temperature dashboard"></a><div class="k">CPU temperature</div><div class="v" id="temp">—</div><div class="s" id="temps">open the temperature dashboard</div><div class="ic">🌡️</div></div>
   <div class="card c1"><a class="stretch" href="../usage/" aria-label="Open data usage dashboard"></a><div class="k">Data today</div><div class="v" id="today">—</div><div class="s" id="todays">down + up on Wi-Fi / Ethernet</div><div class="ic">🌐</div></div>
+  <div class="card c7" id="bwcard"><a class="stretch" href="../bandwidth/" aria-label="Open bandwidth dashboard"></a><div class="k">Bandwidth</div><div class="v" id="bw">—</div><div class="s" id="bws">throughput and buffering risk</div><div class="ic">📡</div></div>
   <div class="card c5"><a class="stretch" href="../power/" aria-label="Open electricity dashboard"></a><div class="k">Power now</div><div class="v" id="watts">—</div><div class="s" id="wattss">estimated draw</div><div class="ic">⚡</div></div>
   <div class="card c4"><a class="stretch" href="../power/" aria-label="Open electricity dashboard"></a><div class="k">Energy today</div><div class="v" id="kwh">—</div><div class="s" id="kwhs">estimated kWh</div><div class="ic">🔌</div></div>
   <div class="card c6" id="storcard"><a class="stretch" href="../storage/" aria-label="Open storage dashboard"></a><div class="k">Storage used</div><div class="v" id="stor">—</div><div class="s" id="stors">used vs available on the pool</div><div class="ic">💾</div></div>
@@ -47,7 +49,7 @@
   </div>
   <div class="panel">
     <h2>About these numbers</h2>
-    <p class="note">Temperature is measured on the Pi. Data usage is counted from the network interfaces. Storage is the mergerfs pool at /mnt/storage (used vs available). Electricity is an <strong style="color:var(--text);font-weight:600">estimate</strong> — the Pi 4 has no power meter. Open each dashboard for charts, history and the full assumptions. Stats are sampled every minute and published here every 10 minutes.</p>
+    <p class="note">Temperature is measured on the Pi. Data usage is counted from the network interfaces. Bandwidth is live throughput plus a buffering-risk score for Jellyfin streams. Storage is the mergerfs pool at /mnt/storage (used vs available). Electricity is an <strong style="color:var(--text);font-weight:600">estimate</strong> — the Pi 4 has no power meter. Open each dashboard for charts, history and the full assumptions. Stats are sampled every minute and published here every 10 minutes.</p>
   </div>
 </section>
 <footer>
@@ -69,6 +71,13 @@ async function render(){
     const today=(n.today?.rx||0)+(n.today?.tx||0);
     todayEl=document.getElementById('today');todayEl.textContent=fmtB(today);
     todays.textContent=`${fmtB(n.today?.rx)} down · ${fmtB(n.today?.tx)} up`;
+    const bw=d.bandwidth||{}, risk=bw.risk||{}, thru=bw.throughput||{}, wlan=thru.wlan0||{};
+    const tx=wlan.tx_bps, rxv=wlan.rx_bps, score=risk.score, level=risk.level;
+    const bwEl=document.getElementById('bw'), bwsEl=document.getElementById('bws'), bwc=document.getElementById('bwcard');
+    if(bwEl) bwEl.textContent=score==null?(tx==null?'—':fmtBps(tx)):score+' · '+(level||'');
+    if(bwsEl) bwsEl.textContent=tx==null?'throughput and buffering risk':`${fmtBps(rxv)} down · ${fmtBps(tx)} up`;
+    if(bwc) bwc.className='card '+(level==='High'?'c2':level==='Medium'?'c3':'c7');
+
     watts.textContent=p.watts==null?'—':p.watts.toFixed(1)+' W';
     wattss.textContent='estimated · '+((p.disk_count||0)+' USB drive'+(p.disk_count===1?'':'s'));
     kwh.textContent=p.today_kwh==null?'—':p.today_kwh.toFixed(3)+' kWh';
