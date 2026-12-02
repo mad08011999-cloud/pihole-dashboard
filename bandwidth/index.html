@@ -12,6 +12,9 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
+<div id="retired-banner" style="background:#7c2d12;color:#fff;padding:12px 16px;text-align:center;font:600 15px/1.4 system-ui,sans-serif;border-bottom:3px solid #f59e0b">
+  Retired: this Raspberry Pi dashboard is no longer updated. See the <a href="https://poojithmalla8.github.io/beelink-dashboard/" style="color:#fde68a;text-decoration:underline">Beelink dashboard</a>.
+</div>
 <div class="wrap">
 <header>
   <div class="brand"><div class="logo bandwidth">📡</div><div><h1>Bandwidth</h1><div class="sub">Actual throughput, stream headroom and a buffering-risk score · 5-second samples, 10-minute public publish</div></div></div>
@@ -93,9 +96,7 @@
 <script>window.STATS_PATHS=['../analytics/stats.json','stats.json'];</script>
 <script src="../assets/dashboard.js"></script>
 <script>
-const LIVE_URLS=[
-  'https://raspberrypi.tail4fa5fd.ts.net:10000/api/live-bandwidth'
-];
+const LIVE_URLS=[]; /* live strip disabled: Pi dashboard retired */
 const LIVE_TIMEOUT_MS=4000;
 const tz=tzOpt;
 let stats=null, live=null, histDrawn=false;
