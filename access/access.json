@@ -1,26 +1,17 @@
 {
-  "generated": 1795999833,
-  "generated_pt": "2026-11-29 16:50:33 PT",
+  "generated": 1796202488,
+  "generated_pt": "2026-12-02 01:08:08 PT",
   "privacy_note": "IP addresses are masked (first and last octet only). Usernames other than you are hidden. Full logs stay on the Pi and are not published.",
   "current": {
     "jellyfin_sessions": [
       {
-        "device": "OnePlus+8T",
-        "client": "Jellyfin for Android",
+        "device": "Jellyfin Server",
+        "client": "archive-requests",
         "user": "you",
-        "ip_masked": "172.x.x.182",
+        "ip_masked": "172.x.x.3",
         "via": "Funnel",
         "playing": "",
-        "last": "2026-11-30T00:48:35.4990019Z"
-      },
-      {
-        "device": "AppleTV",
-        "client": "Swiftfin tvOS",
-        "user": "you",
-        "ip_masked": "192.x.x.113",
-        "via": "LAN",
-        "playing": "",
-        "last": "2026-11-30T00:43:42.819402Z"
+        "last": "2026-12-02T01:48:06.7653299Z"
       }
     ],
     "nextcloud_devices": [
@@ -82,6 +73,13 @@
         "online": false,
         "ip_masked": "100.x.x.112",
         "self": false
+      },
+      {
+        "name": "beelink",
+        "os": "linux",
+        "online": true,
+        "ip_masked": "100.x.x.60",
+        "self": false
       }
     ],
     "lan_clients": [
@@ -90,136 +88,51 @@
         "ip_masked": "192.x.x.84",
         "vendor": "randomized (likely a phone or laptop)",
         "state": "REACHABLE",
-        "last_pt": "2026-11-29 16:50:00 PT"
-      },
-      {
-        "name": "unknown",
-        "ip_masked": "192.x.x.107",
-        "vendor": "unknown",
-        "state": "STALE",
-        "last_pt": ""
-      },
-      {
-        "name": "Apple",
-        "ip_masked": "192.x.x.112",
-        "vendor": "Apple",
-        "state": "REACHABLE",
-        "last_pt": "2026-11-29 16:50:33 PT"
+        "last_pt": "2026-12-01 12:09:00 PT"
       },
       {
         "name": "router",
         "ip_masked": "192.x.x.254",
         "vendor": "router",
         "state": "REACHABLE",
-        "last_pt": "2026-11-29 16:50:33 PT"
-      },
-      {
-        "name": "unknown",
-        "ip_masked": "192.x.x.74",
-        "vendor": "unknown",
-        "state": "STALE",
-        "last_pt": ""
-      },
-      {
-        "name": "Apple",
-        "ip_masked": "192.x.x.131",
-        "vendor": "Apple",
-        "state": "STALE",
-        "last_pt": ""
-      },
-      {
-        "name": "Apple",
-        "ip_masked": "192.x.x.113",
-        "vendor": "Apple",
-        "state": "REACHABLE",
-        "last_pt": "2026-11-29 16:50:33 PT"
+        "last_pt": "2026-12-02 01:08:08 PT"
       }
     ]
   },
   "counts": {
-    "unique_ips_1h": 9,
-    "unique_ips_24h": 10,
+    "unique_ips_1h": 1,
+    "unique_ips_24h": 7,
     "unique_public_ips_24h": 5,
     "logins_1h": {
       "SSH": {
-        "ok": 205,
-        "fail": 0
-      },
-      "Jellyfin": {
-        "ok": 2,
-        "fail": 5
-      },
-      "Nextcloud": {
-        "ok": 13,
-        "fail": 2
-      },
-      "request app": {
-        "ok": 1,
-        "fail": 3
-      },
-      "qBittorrent": {
-        "ok": 16,
+        "ok": 22,
         "fail": 0
       }
     },
     "logins_24h": {
       "SSH": {
-        "ok": 261,
+        "ok": 648,
         "fail": 0
-      },
-      "Jellyfin": {
-        "ok": 3,
-        "fail": 7
-      },
-      "Nextcloud": {
-        "ok": 18,
-        "fail": 6
       },
       "request app": {
         "ok": 1,
-        "fail": 3
-      },
-      "qBittorrent": {
-        "ok": 30,
-        "fail": 0
+        "fail": 6
       }
     },
     "logins_24h_cloud": {
-      "Jellyfin": {
-        "ok": 3,
-        "fail": 7
-      },
-      "Nextcloud": {
-        "ok": 18,
-        "fail": 6
-      },
       "request app": {
         "ok": 1,
-        "fail": 3
+        "fail": 6
       }
     }
   },
   "recent_public_ips": [
     {
-      "ip_masked": "2600:x:x:x:x:x:x:9553",
+      "ip_masked": "2607:x:x:x:x:x:x:d5d6",
       "country": "US",
-      "city": "San Jose",
-      "isp": "AT&T Enterprises, LLC",
-      "last_seen_pt": "2026-11-29 16:48:49 PT",
-      "services": [
-        "request app"
-      ],
-      "ok": 1,
-      "fail": 0,
-      "suspicious": false,
-      "reason": ""
-    },
-    {
-      "ip_masked": "172.x.x.182",
-      "country": "US",
-      "city": "Buffalo",
-      "isp": "Nexeon Technologies, Inc.",
-      "last_seen_pt": "2026-11-29 16:48:48 PT",
+      "city": "San Francisco",
+      "isp": "T-Mobile USA, Inc.",
+      "last_seen_pt": "2026-12-01 23:22:39 PT",
       "services": [
         "request app"
       ],
@@ -229,13 +142,27 @@
       "reason": "failed-login burst (3 in 15 min)"
     },
     {
-      "ip_masked": "2600:x:x:x:x:x:x:4e32",
+      "ip_masked": "2600:x:x:x:x:x:x:3c87",
       "country": "US",
       "city": "San Jose",
       "isp": "AT&T Enterprises, LLC",
-      "last_seen_pt": "2026-11-29 16:39:25 PT",
+      "last_seen_pt": "2026-12-01 17:38:24 PT",
       "services": [
-        "Jellyfin"
+        "request app"
+      ],
+      "ok": 1,
+      "fail": 0,
+      "suspicious": false,
+      "reason": ""
+    },
+    {
+      "ip_masked": "12.x.x.194",
+      "country": "US",
+      "city": "Yulee",
+      "isp": "AT&T Enterprises, LLC",
+      "last_seen_pt": "2026-12-01 14:43:11 PT",
+      "services": [
+        "request app"
       ],
       "ok": 0,
       "fail": 1,
@@ -243,13 +170,13 @@
       "reason": ""
     },
     {
-      "ip_masked": "69.x.x.55",
+      "ip_masked": "2607:x:x:x:x:x:x:e54e",
       "country": "US",
-      "city": "San Jose",
-      "isp": "AT&T Enterprises, LLC",
-      "last_seen_pt": "2026-11-29 16:37:59 PT",
+      "city": "San Francisco",
+      "isp": "T-Mobile USA, Inc.",
+      "last_seen_pt": "2026-12-01 14:42:59 PT",
       "services": [
-        "Jellyfin"
+        "request app"
       ],
       "ok": 0,
       "fail": 1,
@@ -257,32 +184,25 @@
       "reason": ""
     },
     {
-      "ip_masked": "198.x.x.91",
+      "ip_masked": "2a09:x:x:x:x:x:x:76",
       "country": "US",
-      "city": "Buffalo",
-      "isp": "HostPapa",
-      "last_seen_pt": "2026-11-29 16:37:47 PT",
+      "city": "San Francisco",
+      "isp": "Cloudflare, Inc.",
+      "last_seen_pt": "2026-12-01 14:42:46 PT",
       "services": [
-        "Jellyfin"
+        "request app"
       ],
       "ok": 0,
-      "fail": 2,
+      "fail": 1,
       "suspicious": true,
       "reason": "failed login from a datacenter"
     }
   ],
   "suspicious": [
     {
-      "when_pt": "2026-11-29 16:37:38 PT",
-      "service": "Jellyfin",
-      "ip_masked": "198.x.x.91",
-      "detail": "failed login from a datacenter",
-      "result": "fail"
-    },
-    {
-      "when_pt": "2026-11-29 16:37:47 PT",
-      "service": "Jellyfin",
-      "ip_masked": "198.x.x.91",
+      "when_pt": "2026-12-01 14:42:46 PT",
+      "service": "request app",
+      "ip_masked": "2a09:x:x:x:x:x:x:76",
       "detail": "failed login from a datacenter",
       "result": "fail"
     }
